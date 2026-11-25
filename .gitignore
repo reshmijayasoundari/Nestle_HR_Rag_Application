@@ -1,0 +1,24 @@
+# Environment
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+
+# Streamlit deployment credentials
+.streamlit/secrets.toml
+
+# ChromaDB
+chroma_db/
+data/chroma_db/
+
+# Local confidential or generated policy data
+/data/**
+
+# IDE
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
