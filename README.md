@@ -11,6 +11,7 @@ the current Streamlit session.
 - Python 3.14
 - A Gemini API key
 - Permission to use the HR policy PDF with this application
+- The existing local ChromaDB database at `data/chroma_db`
 
 ## Local setup
 
@@ -39,10 +40,9 @@ EMBEDDING_PROVIDER=gemini
 EMBEDDING_MODEL=gemini-embedding-001
 ```
 
-The application currently reads configuration from process environment
-variables and the local `.env` file. It does **not** currently read
-`st.secrets`; Streamlit Community Cloud secrets integration is planned for
-Milestone 7.
+The local application reads configuration from process environment
+variables and the local `.env` file. Streamlit Secrets are not used by the
+final local deployment approach.
 
 ## Add and index the policy PDF
 
@@ -66,18 +66,36 @@ Run ingestion separately from the chat application:
 Ingestion writes to `data/chroma_db`, collection `hr_policy_collection`, by
 default. It calls Gemini embeddings when checking/indexing data. Avoid
 unnecessary repeated runs; unchanged input is not re-indexed, but the
-dimension compatibility probe may still use the embedding API.
+dimension compatibility probe may still use the embedding API. The final
+deployment reuses the existing 20 indexed records; do not rerun ingestion
+unless intentionally updating the policy index.
 
-## Start the application
+## Local deployment
+
+From PowerShell in the project directory, activate the existing virtual
+environment and edit `.env` in a text editor if configuration needs updating:
 
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.\.venv\Scripts\Activate.ps1
 ```
 
-Open the local URL printed by Streamlit. Policy questions use the existing
-ChromaDB collection and Gemini. Do not enter sensitive personal information
-that is not necessary to answer a policy question; question/history content
-is sent to Gemini for processing.
+Create `.env` from `.env.example` if needed, then set the required local
+configuration, including `GEMINI_API_KEY`. The existing ChromaDB directory
+`data/chroma_db` and collection `hr_policy_collection` must be available for
+HR policy retrieval. The database is local and excluded from Git; if it is
+missing, policy questions cannot retrieve the existing indexed records.
+
+Start the application:
+
+```powershell
+streamlit run app.py
+```
+
+Open [http://localhost:8501](http://localhost:8501) in a browser. Stop the
+server by pressing `Ctrl+C` in the PowerShell terminal where it is running.
+Policy questions use the existing local ChromaDB collection and Gemini. Do
+not enter sensitive personal information that is not necessary to answer a
+policy question; question/history content is sent to Gemini for processing.
 
 ## Safe offline tests
 
@@ -94,8 +112,9 @@ production database.
 
 Tests that use Gemini or the real policy/production ChromaDB are not part of
 the offline command. They are guarded by explicit opt-in environment
-variables. Do not enable those tests for routine verification; live Gemini
-verification is deferred to Milestone 7 and requires separate approval.
+variables. Do not enable those tests for routine verification. Local
+application and policy question-answering verification was completed for
+Milestone 7 separately from this offline suite.
 
 ## Security and deployment notes
 
@@ -103,9 +122,9 @@ verification is deferred to Milestone 7 and requires separate approval.
   `.env.example`.
 - Keep `.env`, `.streamlit/secrets.toml`, the policy PDF, and generated data
   out of version control.
-- The local ChromaDB directory is for development and is not durable cloud
-  storage.
-- Streamlit Community Cloud secrets integration and a durable hosted
-  ChromaDB solution remain planned for Milestone 7.
-- Confirm policy-document distribution permission and access expectations
-  before any public deployment.
+- The existing local ChromaDB directory is required for policy retrieval
+  and persists across local application restarts; it is not included in Git.
+- Local Streamlit execution is the final deployment approach. Hosted
+  databases and cloud deployment are not required.
+- Confirm policy-document use permission and access expectations before
+  sharing the project or its data.
